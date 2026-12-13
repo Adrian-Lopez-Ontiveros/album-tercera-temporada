@@ -189,6 +189,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @keyframes hint { 50% { transform: translateX(-3cqw); opacity: .9; } }
 
 /* ============ Carta (cromo) ============ */
+/* El envoltorio da la medida a la carta: así su borde y su relleno son
+   proporcionales a la carta y no a la pantalla (en el detalle salía vacía) */
+.card-wrap { container-type: inline-size; width: 100%; }
 .card {
   container-type: inline-size; position: relative; width: 100%; aspect-ratio: .71; overflow: hidden;
   border: 2.6cqw solid var(--c-bd); border-radius: 6.5cqw; background: var(--c-bg); color: var(--c-tx);
@@ -250,7 +253,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .i-bar span { position: relative; z-index: 1; font-family: var(--title); color: #fff; font-size: 5.4cqw; }
 
 /* Animaciones del cromo */
-.slot.stick > .card, .slot.stick { animation: stick .95s cubic-bezier(.2,.9,.3,1.25) both; }
+.slot.stick > .card-wrap, .slot.stick { animation: stick .95s cubic-bezier(.2,.9,.3,1.25) both; }
 .slot.empty.stick { animation: none; }
 @keyframes stick {
   0% { transform: translateY(-25%) scale(1.45) rotate(-9deg); opacity: 0; filter: drop-shadow(0 30px 25px rgba(0,0,0,.45)); }
@@ -393,7 +396,3 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* Solo la cara visible de cada hoja recibe toques */
 .leaf.flipped .face.front, .leaf:not(.flipped) .face.back { pointer-events: none; }
-
-/* Reto sin completar: se ve la carta en miniatura, sin el hueco con borde */
-.slot.pending { filter: drop-shadow(0 1.2cqw 1.4cqw rgba(0,0,0,.18)); }
-.slot.pending .stamp { z-index: 2; top: 34cqw; }

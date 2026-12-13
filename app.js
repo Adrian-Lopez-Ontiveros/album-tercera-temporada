@@ -113,14 +113,14 @@ function cardHTML(c, opts = {}) {
     ? `<div class="c-bar"><span class="c-bartxt">${SOBRES_META}/${SOBRES_META} sobres conseguidos</span></div>`
     : `<div class="c-bar"><span class="c-check ${done ? 'on' : ''}">${done ? '✓' : ''}</span></div>`;
   const holo = (done && (c.tier === 'special' || c.tier === 'legend' || c.tier === 'castigo')) ? ' holo' : '';
-  return `<div class="card t-${c.tier}${holo}">
+  return `<div class="card-wrap"><div class="card t-${c.tier}${holo}">
     <div class="c-head"><span class="c-title">${esc(c.t)}</span><span class="c-num">${num}</span></div>
     <div class="c-dia">${c.tier === 'legend' ? '<span class="c-leg">LEGENDARIA</span>' : '<span></span>'}<span>${'◆'.repeat(T.dia)}</span></div>
     <div class="c-img"><span class="c-emoji">${c.e}</span></div>
     <div class="c-desc">${esc(c.d)}</div>
     <div class="c-foot">${foot}</div>
     ${bar}
-  </div>`;
+  </div></div>`;
 }
 
 function reversoHTML(extra = '') {
@@ -134,7 +134,7 @@ function reversoHTML(extra = '') {
 
 function introCardHTML() {
   const s = sobres();
-  return `<div class="card t-intro">
+  return `<div class="card-wrap"><div class="card t-intro">
     <div class="i-kicker">CARTA DE INICIO</div>
     <div class="i-title">Cómo se juega</div>
     <ol class="i-steps">
@@ -150,7 +150,7 @@ function introCardHTML() {
     </div>
     <div class="i-note">Las especiales te ayudan. ¡Ojo con la carta inversa!</div>
     <div class="i-bar"><span>${Math.min(s, SOBRES_META)} / ${SOBRES_META} sobres</span><i style="width:${Math.min(100, s / SOBRES_META * 100)}%"></i></div>
-  </div>`;
+  </div></div>`;
 }
 
 function pageFrame(inner, opts) {
@@ -201,8 +201,10 @@ function pageHTML(key) {
   if (x.status === 'done') {
     inner = `<div class="slot filled" data-open="${c.n}" data-slot="${c.n}">${cardHTML(c, { done: true })}</div>`;
   } else {
-    inner = `<div class="slot pending" data-open="${c.n}" data-slot="${c.n}">
-      ${cardHTML(c)}
+    inner = `<div class="slot empty" data-open="${c.n}" data-slot="${c.n}">
+      <div class="sl-num">${pad(c.n)}</div>
+      <div class="sl-title">${esc(c.t)}</div>
+      <div class="sl-sub">Toca para ver el reto</div>
       ${x.fails ? `<div class="stamp">FALLADO${x.fails > 1 ? ' ×' + x.fails : ''}</div>` : ''}
     </div>`;
   }
