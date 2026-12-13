@@ -442,3 +442,17 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #book, .leaf { transform-style: flat; }
 .face.back { transform: scaleX(-1); }
 .face { backface-visibility: visible; -webkit-backface-visibility: visible; }
+
+/* Sombras naturales: una sola sombra del libro y una sombra proyectada
+   que aparece y desaparece poco a poco con el giro de la hoja */
+.face { box-shadow: none; }
+.book-shadow {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 100%; z-index: 0; pointer-events: none;
+  border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,.42);
+  transition: left .55s cubic-bezier(.3,.6,.25,1), width .55s cubic-bezier(.3,.6,.25,1);
+}
+.book-shadow.closed-front { left: 50%; width: 50%; }
+.book-shadow.closed-back { width: 50%; }
+.cast { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
+.front .cast { background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.18) 30%, rgba(0,0,0,0) 70%); }
+.back .cast { background: linear-gradient(270deg, rgba(0,0,0,.6), rgba(0,0,0,.18) 30%, rgba(0,0,0,0) 70%); }

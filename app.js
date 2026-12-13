@@ -226,7 +226,7 @@ let W = 200;          // ancho de una página en px
 let busy = false;
 
 function buildBook() {
-  book.innerHTML = '';
+  book.innerHTML = '<div class="book-shadow"></div>';
   leaves = [];
   for (let i = 0; i < LEAVES; i++) {
     const leaf = document.createElement('div');
@@ -242,7 +242,7 @@ function buildBook() {
 function renderPages() {
   for (let p = 0; p < PAGES.length; p++) {
     const f = book.querySelector(`.face[data-page="${p}"]`);
-    f.innerHTML = pageHTML(PAGES[p]) + '<div class="shade"></div>';
+    f.innerHTML = pageHTML(PAGES[p]) + '<div class="cast"></div><div class="shade"></div>';
   }
   updateHUD();
 }
@@ -262,6 +262,13 @@ function setRot(leaf, deg) {
   const sh = Math.sin(-deg * Math.PI / 180) * 0.45;
   if (!leaf._shades || !leaf._shades[0].isConnected) leaf._shades = leaf.querySelectorAll('.shade');
   for (const s of leaf._shades) s.style.opacity = sh.toFixed(3);
+  // Sombra que la hoja proyecta sobre las páginas de debajo: crece al
+  // levantarla y se desvanece al posarla, sin aparecer de golpe.
+  const cast = (Math.sin(-deg * Math.PI / 180) * 0.5).toFixed(3);
+  const i = leaves.indexOf(leaf);
+  const under = [leaves[i + 1] && leaves[i + 1].querySelector('.face.front .cast'),
+                 leaves[i - 1] && leaves[i - 1].querySelector('.face.back .cast')];
+  for (const c of under) if (c) c.style.opacity = cast;
   // Safari en iPhone no siempre oculta la cara de atrás al girar en 3D
   // (se veía la página anterior en espejo). Lo decidimos nosotros:
   // pasada la mitad del giro se ve la cara de atrás; si no, la de delante.
@@ -281,6 +288,14 @@ function setOff(px) { if (bookOff === px) return; bookOff = px; book.style.trans
 // para que al empezar a girar la página de debajo ya esté lista (sin parpadeo).
 const nearby = (i, c) => i >= c - 3 && i <= c + 2;
 
+// Sombra del libro: una sola, debajo de todo, que se estira con transición
+// al abrir o cerrar el álbum (antes cada página tenía la suya y saltaban).
+function shadowFor(c) {
+  const bs = book.firstElementChild;
+  bs.classList.toggle('closed-front', c === 0);
+  bs.classList.toggle('closed-back', c === LEAVES);
+}
+
 function layout() {
   leaves.forEach((leaf, i) => {
     setRot(leaf, i < cur ? -180 : 0);
@@ -288,6 +303,7 @@ function layout() {
     setStyle(leaf, 'visibility', nearby(i, cur) ? 'visible' : 'hidden');
   });
   setOff(offsetFor(cur));
+  shadowFor(cur);
   updateLabel();
 }
 
@@ -303,6 +319,7 @@ function animateTo(i, toRot, newCur) {
     const leaf = leaves[i];
     const r0 = leaf._rot ?? (i < cur ? -180 : 0), o0 = bookOff, o1 = offsetFor(newCur);
     const dur = Math.max(220, 560 * Math.abs(toRot - r0) / 180);
+    shadowFor(newCur);
     const t0 = performance.now();
     const ease = t => 1 - Math.pow(1 - t, 3);
     const step = now => {
