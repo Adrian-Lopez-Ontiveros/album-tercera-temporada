@@ -201,10 +201,8 @@ function pageHTML(key) {
   if (x.status === 'done') {
     inner = `<div class="slot filled" data-open="${c.n}" data-slot="${c.n}">${cardHTML(c, { done: true })}</div>`;
   } else {
-    inner = `<div class="slot empty" data-open="${c.n}" data-slot="${c.n}">
-      <div class="sl-num">${pad(c.n)}</div>
-      <div class="sl-title">${esc(c.t)}</div>
-      <div class="sl-sub">Toca para ver el reto</div>
+    inner = `<div class="slot pending" data-open="${c.n}" data-slot="${c.n}">
+      ${cardHTML(c)}
       ${x.fails ? `<div class="stamp">FALLADO${x.fails > 1 ? ' ×' + x.fails : ''}</div>` : ''}
     </div>`;
   }
