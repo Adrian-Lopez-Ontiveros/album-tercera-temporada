@@ -249,36 +249,48 @@ function renderPages() {
 
 const offsetFor = c => (c === 0 ? -W / 2 : c === LEAVES ? W / 2 : 0);
 
+// Para que el giro vaya fluido (sobre todo en iPhone) solo tocamos el
+// transform de la hoja y la opacidad de su sombra en cada fotograma, y solo
+// cambiamos algo del estilo cuando de verdad cambia.
 function setRot(leaf, deg) {
+  if (leaf._rot === deg) return;
   leaf._rot = deg;
-  leaf.style.setProperty('--rot', deg + 'deg');
-  leaf.style.setProperty('--sh', (Math.sin(-deg * Math.PI / 180) * 0.45).toFixed(3));
+  leaf.style.transform = `rotateY(${deg}deg)`;
+  const sh = Math.sin(-deg * Math.PI / 180) * 0.45;
+  if (!leaf._shades || !leaf._shades[0].isConnected) leaf._shades = leaf.querySelectorAll('.shade');
+  for (const s of leaf._shades) s.style.opacity = sh.toFixed(3);
   // Safari en iPhone no siempre oculta la cara de atrás al girar en 3D
   // (se veía la página anterior en espejo). Lo decidimos nosotros:
   // pasada la mitad del giro se ve la cara de atrás; si no, la de delante.
-  leaf.classList.toggle('past', deg < -90);
+  const past = deg < -90;
+  if (leaf._past !== past) { leaf._past = past; leaf.classList.toggle('past', past); }
 }
 
-let bookOff = 0;
-function setOff(px) { bookOff = px; book.style.transform = `translateX(${px}px)`; }
+function setStyle(el, prop, val) {
+  const k = '_' + prop;
+  if (el[k] !== val) { el[k] = val; el.style[prop] = val; }
+}
+
+let bookOff = null;
+function setOff(px) { if (bookOff === px) return; bookOff = px; book.style.transform = `translateX(${px}px)`; }
+
+// Hojas que se dejan pintadas: las visibles y una de margen a cada lado,
+// para que al empezar a girar la página de debajo ya esté lista (sin parpadeo).
+const nearby = (i, c) => i >= c - 3 && i <= c + 2;
 
 function layout() {
   leaves.forEach((leaf, i) => {
-    leaf.classList.remove('anim');
     setRot(leaf, i < cur ? -180 : 0);
-    leaf.classList.toggle('flipped', i < cur);
-    leaf.style.zIndex = i < cur ? i + 1 : LEAVES - i + 1;
-    leaf.style.visibility = (i >= cur - 2 && i <= cur + 1) ? 'visible' : 'hidden';
+    setStyle(leaf, 'zIndex', String(i < cur ? i + 1 : LEAVES - i + 1));
+    setStyle(leaf, 'visibility', nearby(i, cur) ? 'visible' : 'hidden');
   });
   setOff(offsetFor(cur));
   updateLabel();
 }
 
 function prepare(i) {
-  // Deja visibles la hoja que se mueve y las que quedan debajo
-  for (let k = i - 2; k <= i + 2; k++) if (leaves[k]) leaves[k].style.visibility = 'visible';
-  leaves[i].style.zIndex = LEAVES + 10;
-  leaves[i].classList.remove('anim');
+  for (let k = i - 3; k <= i + 3; k++) if (leaves[k]) setStyle(leaves[k], 'visibility', 'visible');
+  setStyle(leaves[i], 'zIndex', String(LEAVES + 10));
 }
 
 function animateTo(i, toRot, newCur) {
