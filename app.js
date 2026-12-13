@@ -192,7 +192,7 @@ function pageHTML(key) {
            <div class="mini-bar"><i style="width:${Math.min(100, s / SOBRES_META * 100)}%"></i></div>
            <div class="sl-sub"><b>${Math.min(s, SOBRES_META)}/${SOBRES_META}</b></div>
          </div>`;
-    const foot = unlocked && S.legendAt ? `<span class="memo">Desbloqueada el ${fmt(S.legendAt)} 💜</span>` : `${flagHTML}<span>FINAL · LEGENDARIA</span>`;
+    const foot = unlocked && S.legendAt ? `<span class="memo">Desbloqueada el ${fmt(S.legendAt)} 💜</span>` : '';
     return pageFrame(inner, { tier: 'legend', kicker: 'CROMO<b>FINAL</b>', big: '★', label: 'LEGENDARIA', foot });
   }
   const c = CARD[key];
@@ -209,8 +209,8 @@ function pageHTML(key) {
     </div>`;
   }
   const foot = x.status === 'done'
-    ? `<span class="memo">📅 ${fmt(x.date)}${x.note ? ' · “' + esc(x.note) + '”' : ''}</span>`
-    : `${flagHTML}<span>TEMPORADA 3 · ${TIERS[c.tier].label.toUpperCase()}</span>`;
+    ? `<span class="memo">${fmt(x.date)}${x.note ? ' · “' + esc(x.note) + '”' : ''}</span>`
+    : '';
   return pageFrame(inner, { tier: c.tier, kicker: `RETO<b>Nº ${pad(c.n)}</b>`, big: pad(c.n), label: TIERS[c.tier].label.toUpperCase(), foot });
 }
 
@@ -489,11 +489,15 @@ modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 function statusHTML(n) {
   const x = st(n);
   if (x.status === 'done') {
-    return `<div class="m-status ok">✓ Pegado el ${fmt(x.date)}${x.double ? ' · Carta doble (+1 sobre)' : ''}</div>
-      ${x.note ? `<div class="m-note">“${esc(x.note)}”</div>` : ''}
-      ${x.fails ? `<div class="m-fails">Lo conseguiste tras ${x.fails} ${x.fails === 1 ? 'fallo' : 'fallos'}</div>` : ''}`;
+    const meta = [x.fails ? `Al ${x.fails + 1}º intento` : '', x.double ? 'Carta doble · +1 sobre' : ''].filter(Boolean).join(' · ');
+    return `<div class="m-memo">
+      <span class="tape"></span>
+      <div class="memo-top"><span class="memo-stamp">✓ Pegado</span><span class="memo-date">${fmt(x.date)}</span></div>
+      ${x.note ? `<p class="memo-note">“${esc(x.note)}”</p>` : '<p class="memo-note empty">Sin recuerdo todavía</p>'}
+      ${meta ? `<div class="memo-meta">${meta}</div>` : ''}
+    </div>`;
   }
-  if (x.fails) return `<div class="m-status bad">✕ Fallado ${x.fails} ${x.fails === 1 ? 'vez' : 'veces'} · está de vuelta en el mazo</div>`;
+  if (x.fails) return `<div class="m-chip bad">✕ Fallado ${x.fails} ${x.fails === 1 ? 'vez' : 'veces'} · ha vuelto al mazo</div>`;
   return '';
 }
 
@@ -501,14 +505,17 @@ function actionsHTML(n) {
   const c = CARD[n], x = st(n);
   const special = c.tier === 'special';
   if (x.status === 'done') {
-    return `<div class="m-actions">
-      <button class="btn" data-act="edit">Editar recuerdo</button>
-      <button class="btn ghost" data-act="undo">Despegar cromo</button>
-    </div>`;
+    return `<div class="m-acts">
+      <button class="act act-edit" data-act="edit"><span class="act-ico">✎</span><span class="act-txt"><b>Editar recuerdo</b><small>Fecha y nota</small></span></button>
+    </div>
+    <button class="link-btn" data-act="undo">Despegar cromo</button>`;
   }
-  return `<div class="m-actions">
-    <button class="btn gold" data-act="win">${special ? 'Usar carta · pegar cromo' : '¡Superado! Pegar cromo'}</button>
-    ${special ? '' : '<button class="btn red" data-act="fail">Fallado</button>'}
+  return `<div class="m-acts">
+    <button class="act act-win" data-act="win"><span class="act-ico">✓</span>
+      <span class="act-txt"><b>${special ? 'Usar carta' : '¡Superado!'}</b><small>Pegar cromo${daSobre(n) ? ' · +1 sobre' : ''}</small></span>
+      <span class="act-shine"></span></button>
+    ${special ? '' : `<button class="act act-fail" data-act="fail"><span class="act-ico">✕</span>
+      <span class="act-txt"><b>Fallado</b><small>Vuelve al mazo</small></span></button>`}
   </div>`;
 }
 
@@ -580,7 +587,7 @@ function holoCard(box) {
 function openLegend() {
   if (legendUnlocked()) {
     openModal(`<div class="m-card">${cardHTML(LEGEND, { done: true })}</div>
-      <div class="m-info"><div class="m-status ok">💜 ${S.legendAt ? 'Desbloqueada el ' + fmt(S.legendAt) : '¡Desbloqueada!'}</div></div>`);
+      <div class="m-info"><div class="m-chip legend">💜 ${S.legendAt ? 'Desbloqueada el ' + fmt(S.legendAt) : '¡Desbloqueada!'}</div></div>`);
     holoCard(mbox.querySelector('.m-card'));
   } else {
     const s = sobres();
@@ -597,13 +604,18 @@ function showForm(n) {
   const canDouble = !editing && daSobre(n) && doubleAvailable();
   const info = mbox.querySelector('.m-info');
   info.innerHTML = `<form class="m-form" autocomplete="off">
-      <label>Fecha<input type="date" name="date" value="${x.date || today()}" max="${today()}" required></label>
-      <label>Recuerdo <small>(opcional)</small><textarea name="note" maxlength="140" rows="2" placeholder="¿Qué pasó? ¿Quién ganó?">${esc(x.note || '')}</textarea></label>
-      ${canDouble ? '<label class="chk"><input type="checkbox" name="double"> Usar la Carta doble: +1 sobre extra</label>' : ''}
-      <div class="m-actions">
-        <button class="btn gold" type="submit">${editing ? 'Guardar' : 'Pegar cromo'}</button>
-        <button class="btn ghost" type="button" data-back>Volver</button>
+      <span class="tape"></span>
+      <h4>${editing ? 'Editar recuerdo' : '¿Cómo fue?'}</h4>
+      <label class="f-row"><span>Fecha</span><input type="date" name="date" value="${x.date || today()}" max="${today()}" required></label>
+      <label class="f-note"><span>Recuerdo <small>(opcional)</small></span>
+        <textarea name="note" maxlength="140" rows="3" placeholder="¿Qué pasó? ¿Quién ganó?">${esc(x.note || '')}</textarea></label>
+      ${canDouble ? '<label class="chk"><input type="checkbox" name="double"><span>Usar la <b>Carta doble</b>: +1 sobre extra</span></label>' : ''}
+      <div class="m-acts">
+        <button class="act act-win" type="submit"><span class="act-ico">✓</span>
+          <span class="act-txt"><b>${editing ? 'Guardar' : 'Pegar cromo'}</b><small>${editing ? 'Actualizar recuerdo' : '¡A por el sobre!'}</small></span>
+          <span class="act-shine"></span></button>
       </div>
+      <button class="link-btn dark" type="button" data-back>Volver</button>
     </form>`;
   const f = info.querySelector('form');
   f.querySelector('[data-back]').onclick = () => openCard(n);

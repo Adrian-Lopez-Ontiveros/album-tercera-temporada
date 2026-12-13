@@ -562,3 +562,86 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .welcome li { background: rgba(255,255,255,.1); border: 1.5px solid rgba(255,255,255,.2); border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 13px; }
 .welcome li b { display: block; font-family: var(--title); font-weight: 400; font-size: 24px; color: var(--gold); }
 .welcome .btn { width: 100%; font-size: 20px; padding: 15px; }
+
+/* ============ Panel de la carta: Superado / Fallado (v12) ============ */
+.m-info { background: none; padding: 0; color: #fff; gap: 12px; align-items: stretch; }
+.m-acts { display: flex; gap: 10px; width: 100%; }
+.act {
+  position: relative; overflow: hidden; flex: 1 1 0; min-width: 0;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  border: 0; border-radius: 18px; padding: 12px 14px;
+  transition: transform .12s;
+}
+.act:active { transform: translateY(3px) scale(.98); }
+.act-ico {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 900; font-size: 20px; line-height: 1;
+}
+.act-txt { display: flex; flex-direction: column; min-width: 0; }
+.act-txt b { font-family: var(--title); font-weight: 400; font-size: 20px; line-height: 1.05; }
+.act-txt small { font-weight: 800; font-size: 12px; opacity: .8; margin-top: 2px; }
+.act-win {
+  background: linear-gradient(135deg, #fde68a, var(--gold) 45%, #f59e0b);
+  color: var(--navy3); box-shadow: 0 4px 0 #b7860f, 0 10px 24px rgba(251,191,36,.35);
+}
+.act-win .act-ico { background: var(--navy); color: var(--gold); }
+.act-shine {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%);
+  background-size: 260% 100%; animation: actShine 2.8s ease-in-out infinite;
+}
+@keyframes actShine { 0%, 40% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+.act-fail {
+  background: rgba(255,255,255,.07); color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(248,113,113,.7), 0 4px 0 rgba(0,0,0,.35);
+}
+.act-fail .act-ico { background: #dc2626; color: #fff; }
+.act-edit {
+  background: rgba(255,255,255,.1); color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 4px 0 rgba(0,0,0,.35);
+}
+.act-edit .act-ico { background: #fff; color: var(--navy); font-size: 18px; }
+.link-btn {
+  align-self: center; border: 0; background: none; color: rgba(255,255,255,.7);
+  font-weight: 800; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; padding: 4px 10px;
+}
+.link-btn.dark { color: rgba(30,58,138,.75); }
+
+.m-chip {
+  align-self: center; padding: 8px 14px; border-radius: 999px; font-weight: 900; font-size: 14px; text-align: center;
+}
+.m-chip.bad { background: rgba(220,38,38,.18); color: #fecaca; box-shadow: inset 0 0 0 1.5px rgba(248,113,113,.6); }
+.m-chip.legend { background: rgba(124,58,237,.25); color: #ede9fe; box-shadow: inset 0 0 0 1.5px rgba(167,139,250,.7); }
+
+/* Nota pegada con cinta (recuerdo del reto) */
+.m-memo, .m-form {
+  position: relative; background: #fffaf0; color: var(--navy); border-radius: 6px 6px 16px 16px;
+  padding: 18px 16px 14px; transform: rotate(-1deg);
+  box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  background-image: repeating-linear-gradient(transparent 0 27px, rgba(59,111,216,.14) 27px 28px);
+  background-position: 0 44px;
+}
+.m-form { transform: rotate(.6deg); gap: 10px; }
+.tape {
+  position: absolute; top: -11px; left: 50%; width: 92px; height: 22px; transform: translateX(-50%) rotate(-3deg);
+  background: rgba(249,168,212,.75); border-left: 2px dashed rgba(255,255,255,.6); border-right: 2px dashed rgba(255,255,255,.6);
+}
+.memo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.memo-stamp {
+  font-family: var(--cond); font-size: 18px; letter-spacing: .08em; color: #15803d;
+  border: 2px solid #15803d; border-radius: 6px; padding: 1px 8px 0; transform: rotate(-4deg);
+}
+.memo-date { font-family: var(--cond); font-size: 22px; letter-spacing: .05em; }
+.memo-note { font-family: var(--hand); font-size: 27px; line-height: 1.05; margin: 10px 0 4px; }
+.memo-note.empty { opacity: .45; font-size: 22px; }
+.memo-meta { font-weight: 800; font-size: 12px; opacity: .65; }
+
+.m-form h4 { font-family: var(--title); font-weight: 400; font-size: 24px; margin: 0 0 2px; color: var(--navy); }
+.m-form .f-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.m-form .f-row input { width: auto; flex: 1; max-width: 190px; }
+.m-form label > span { font-weight: 900; font-size: 14px; }
+.m-form input[type=date], .m-form textarea { background: rgba(255,255,255,.75); border-color: rgba(59,111,216,.3); }
+.m-form textarea { font-size: 24px; }
+.m-form .chk span b { font-weight: 900; }
+.m-form .m-acts { margin-top: 4px; }
+.m-form .act-win { box-shadow: 0 4px 0 #b7860f; }
