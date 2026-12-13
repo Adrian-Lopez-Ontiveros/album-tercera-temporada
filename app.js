@@ -628,11 +628,13 @@ function showForm(n) {
     save();
     closeModal();
     if (editing) { renderPages(); toast('Recuerdo guardado'); return; }
+    SFX.win();
     stick(n, sobres() - before, wasLocked && legendUnlocked());
   };
 }
 
 function markFail(n) {
+  SFX.fail(); buzz([60, 50, 60]);
   setSt(n, { status: 'failed', fails: st(n).fails + 1 });
   save();
   closeModal();
@@ -819,6 +821,18 @@ const SFX = {
   tear() {
     const a = audio(); if (!a) return; const t = a.currentTime;
     for (let k = 0; k < 5; k++) noiseHit(a, t + k * 0.055, 0.09, 'highpass', 1800 + k * 400, 3000, 0.16, 0.6);
+  },
+  // "¡Superado!": arpegio alegre ascendente
+  win() {
+    const a = audio(); if (!a) return; const t = a.currentTime;
+    [523, 659, 784].forEach((f, k) => tone(a, f, t + k * 0.09, 0.22, 'triangle', 0.16));
+    tone(a, 1047, t + 0.27, 0.5, 'triangle', 0.18); tone(a, 1319, t + 0.27, 0.5, 'sine', 0.08);
+  },
+  // "Fallado": el típico "meec meec" de error, dos notas graves que bajan
+  fail() {
+    const a = audio(); if (!a) return; const t = a.currentTime;
+    tone(a, 220, t, 0.22, 'square', 0.09, 196);
+    tone(a, 165, t + 0.25, 0.45, 'square', 0.09, 130);
   },
   coin() { const a = audio(); if (!a) return; const t = a.currentTime; tone(a, 988, t, 0.14, 'triangle', 0.13); tone(a, 1319, t + 0.09, 0.3, 'triangle', 0.13); },
   legend() {
