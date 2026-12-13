@@ -250,9 +250,17 @@ function renderPages() {
 const offsetFor = c => (c === 0 ? -W / 2 : c === LEAVES ? W / 2 : 0);
 
 function setRot(leaf, deg) {
+  leaf._rot = deg;
   leaf.style.setProperty('--rot', deg + 'deg');
   leaf.style.setProperty('--sh', (Math.sin(-deg * Math.PI / 180) * 0.45).toFixed(3));
+  // Safari en iPhone no siempre oculta la cara de atrás al girar en 3D
+  // (se veía la página anterior en espejo). Lo decidimos nosotros:
+  // pasada la mitad del giro se ve la cara de atrás; si no, la de delante.
+  leaf.classList.toggle('past', deg < -90);
 }
+
+let bookOff = 0;
+function setOff(px) { bookOff = px; book.style.transform = `translateX(${px}px)`; }
 
 function layout() {
   leaves.forEach((leaf, i) => {
@@ -262,7 +270,7 @@ function layout() {
     leaf.style.zIndex = i < cur ? i + 1 : LEAVES - i + 1;
     leaf.style.visibility = (i >= cur - 2 && i <= cur + 1) ? 'visible' : 'hidden';
   });
-  book.style.transform = `translateX(${offsetFor(cur)}px)`;
+  setOff(offsetFor(cur));
   updateLabel();
 }
 
@@ -274,22 +282,25 @@ function prepare(i) {
 }
 
 function animateTo(i, toRot, newCur) {
+  // Animación fotograma a fotograma, para cambiar de cara justo a mitad del giro
   return new Promise(res => {
     busy = true;
     const leaf = leaves[i];
-    leaf.classList.add('anim');
-    book.classList.add('anim');
-    requestAnimationFrame(() => {
-      setRot(leaf, toRot);
-      book.style.transform = `translateX(${offsetFor(newCur)}px)`;
-    });
-    setTimeout(() => {
+    const r0 = leaf._rot ?? (i < cur ? -180 : 0), o0 = bookOff, o1 = offsetFor(newCur);
+    const dur = Math.max(220, 560 * Math.abs(toRot - r0) / 180);
+    const t0 = performance.now();
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), k = ease(t);
+      setRot(leaf, r0 + (toRot - r0) * k);
+      setOff(o0 + (o1 - o0) * k);
+      if (t < 1) return requestAnimationFrame(step);
       cur = newCur;
-      book.classList.remove('anim');
       layout();
       busy = false;
       res();
-    }, 620);
+    };
+    requestAnimationFrame(step);
   });
 }
 
@@ -350,7 +361,7 @@ book.addEventListener('pointermove', e => {
   setRot(leaves[drag.i], rot);
   const prog = drag.dir > 0 ? -rot / 180 : 1 + rot / 180;
   const off = offsetFor(cur) + (offsetFor(drag.to) - offsetFor(cur)) * prog;
-  book.style.transform = `translateX(${off}px)`;
+  setOff(off);
 });
 
 function endDrag(e) {

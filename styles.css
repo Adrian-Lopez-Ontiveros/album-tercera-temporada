@@ -429,3 +429,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   opacity: calc(.55 + var(--d) * .45);
 }
 .t-castigo .foil { mix-blend-mode: screen; opacity: calc(.18 + var(--d) * .3); }
+
+/* Solo se ve (y se puede tocar) la cara que toca según el giro de la hoja */
+.leaf.past .face.front, .leaf:not(.past) .face.back { visibility: hidden; }
+.leaf, #book { transition: none; }
