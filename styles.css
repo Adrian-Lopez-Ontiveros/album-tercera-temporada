@@ -435,3 +435,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .leaf { will-change: transform; }
 .leaf, #book { transition: none; }
 .backup .ver { margin: 12px 0 0; font-size: 11px; opacity: .45; text-align: right; }
+
+/* Sin escena 3D compartida: cada hoja gira con su propia perspectiva y se
+   aplana. La cara de atrás va reflejada para que al girar se lea bien. */
+#stage { perspective: none; }
+#book, .leaf { transform-style: flat; }
+.face.back { transform: scaleX(-1); }
+.face { backface-visibility: visible; -webkit-backface-visibility: visible; }

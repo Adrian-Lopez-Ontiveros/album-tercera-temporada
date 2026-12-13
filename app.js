@@ -255,7 +255,10 @@ const offsetFor = c => (c === 0 ? -W / 2 : c === LEAVES ? W / 2 : 0);
 function setRot(leaf, deg) {
   if (leaf._rot === deg) return;
   leaf._rot = deg;
-  leaf.style.transform = `rotateY(${deg}deg)`;
+  // Cada hoja lleva su propia perspectiva y se dibuja plana: así Safari
+  // respeta el orden de las hojas (z-index) y no hay hojas "peleándose"
+  // por verse, que es lo que hacía parpadear la página en iPhone.
+  leaf.style.transform = `perspective(${Math.round(W * 7)}px) rotateY(${deg}deg)`;
   const sh = Math.sin(-deg * Math.PI / 180) * 0.45;
   if (!leaf._shades || !leaf._shades[0].isConnected) leaf._shades = leaf.querySelectorAll('.shade');
   for (const s of leaf._shades) s.style.opacity = sh.toFixed(3);
