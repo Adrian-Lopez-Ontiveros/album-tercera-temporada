@@ -656,7 +656,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .sobres { grid-template-columns: 1fr; padding-left: 12px; }
 
 /* v14: letra más fina en los botones y nota centrada al pie de la hoja */
-.act-txt b { font-family: 'Nunito', system-ui, sans-serif; font-weight: 600; font-size: 19px; letter-spacing: .02em; }
 .pg-foot:has(.memo) { justify-content: center; }
 .memo { max-width: 100%; }
 .pg-foot.center { justify-content: center; }
