@@ -370,9 +370,19 @@ book.addEventListener('pointerup', endDrag);
 book.addEventListener('pointercancel', endDrag);
 
 book.addEventListener('click', e => {
-  if (suppressClick || busy) { e.stopPropagation(); return; }
-  const s = e.target.closest('[data-open]');
+  e.stopPropagation();
+  if (suppressClick || busy) return;
+  // No nos fiamos del elemento que el navegador cree tocado: en 3D (sobre todo
+  // en iPhone) puede devolver la cara de detrás de la hoja. Decidimos la página
+  // por la posición del dedo: mitad izquierda o derecha del libro abierto.
+  const r = book.getBoundingClientRect();
+  const left = e.clientX < r.left + r.width / 2;
+  const p = left ? 2 * cur - 1 : 2 * cur;
+  if (p < 0 || p >= PAGES.length) return;
+  const s = book.querySelector(`.face[data-page="${p}"] [data-open]`);
   if (!s) return;
+  const sr = s.getBoundingClientRect();
+  if (e.clientX < sr.left || e.clientX > sr.right || e.clientY < sr.top || e.clientY > sr.bottom) return;
   const k = s.dataset.open;
   if (k === 'intro') return;
   openCard(k === 'legend' ? 'legend' : +k);
