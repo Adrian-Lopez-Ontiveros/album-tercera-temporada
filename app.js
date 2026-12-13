@@ -436,6 +436,7 @@ function openModal(html, cls = '') {
   mbox.querySelector('.m-close').onclick = closeModal;
 }
 function closeModal() {
+  if (holoStop) holoStop();
   modal.classList.remove('show');
   setTimeout(() => { modal.hidden = true; mbox.innerHTML = ''; }, 200);
 }
@@ -482,15 +483,61 @@ function openCard(n) {
   if (n === 'legend') return openLegend();
   const c = CARD[n];
   const x = st(n);
-  openModal(`<div class="m-card">${cardHTML(c, { done: x.status === 'done' })}</div>
+  const done = x.status === 'done';
+  openModal(`<div class="m-card ${done ? '' : 'gray'}">${cardHTML(c, { done })}</div>
     <div class="m-info">${statusHTML(n)}${actionsHTML(n)}</div>`);
   bindActions(mbox, n);
+  if (done) holoCard(mbox.querySelector('.m-card'));
+}
+
+/* ---------------- Carta holográfica que se inclina con el dedo ---------------- */
+let holoStop = null;
+function holoCard(box) {
+  if (holoStop) holoStop();
+  const card = box.querySelector('.card');
+  card.insertAdjacentHTML('beforeend', '<div class="foil"></div><div class="glare"></div>');
+  box.classList.add('tilt');
+  let mx = 50, my = 50, tx = 50, ty = 50, touching = false, raf = 0, t0 = performance.now();
+  const set = () => {
+    const rx = (my - 50) / 50 * -16, ry = (mx - 50) / 50 * 18;
+    box.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+    box.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+    box.style.setProperty('--mx', mx.toFixed(1));
+    box.style.setProperty('--my', my.toFixed(1));
+    box.style.setProperty('--d', (Math.hypot(mx - 50, my - 50) / 70).toFixed(3));
+  };
+  const loop = now => {
+    if (!touching) {
+      // Balanceo suave para que se vean los reflejos sin tocar
+      const t = (now - t0) / 1000;
+      tx = 50 + Math.sin(t * 1.1) * 28;
+      ty = 50 + Math.cos(t * 0.8) * 18;
+    }
+    mx += (tx - mx) * 0.18;
+    my += (ty - my) * 0.18;
+    set();
+    raf = requestAnimationFrame(loop);
+  };
+  const point = e => {
+    const r = box.getBoundingClientRect();
+    tx = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+    ty = Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100));
+  };
+  box.addEventListener('pointerdown', e => { touching = true; point(e); try { box.setPointerCapture(e.pointerId); } catch (_) {} });
+  box.addEventListener('pointermove', e => { if (touching || e.pointerType === 'mouse') { touching = true; point(e); } });
+  const release = () => { touching = false; t0 = performance.now(); };
+  box.addEventListener('pointerup', release);
+  box.addEventListener('pointercancel', release);
+  box.addEventListener('pointerleave', release);
+  raf = requestAnimationFrame(loop);
+  holoStop = () => { cancelAnimationFrame(raf); holoStop = null; };
 }
 
 function openLegend() {
   if (legendUnlocked()) {
     openModal(`<div class="m-card">${cardHTML(LEGEND, { done: true })}</div>
       <div class="m-info"><div class="m-status ok">💜 ${S.legendAt ? 'Desbloqueada el ' + fmt(S.legendAt) : '¡Desbloqueada!'}</div></div>`);
+    holoCard(mbox.querySelector('.m-card'));
   } else {
     const s = sobres();
     openModal(`<div class="m-locked"><div class="lock">🔒</div><h3>Carta legendaria</h3>

@@ -396,3 +396,36 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* Solo la cara visible de cada hoja recibe toques */
 .leaf.flipped .face.front, .leaf:not(.flipped) .face.back { pointer-events: none; }
+
+/* ============ Detalle de la carta: gris si falta, holográfica si está hecha ============ */
+.m-card.gray .card { filter: grayscale(1) contrast(.92) brightness(.97); }
+.m-card.gray::after {
+  content: 'SIN COMPLETAR'; display: block; text-align: center; margin-top: 8px;
+  font-family: var(--cond); font-size: 18px; letter-spacing: .14em; color: rgba(255,255,255,.6);
+}
+.m-card.tilt {
+  --rx: 0deg; --ry: 0deg; --mx: 50; --my: 50; --d: 0;
+  touch-action: none; cursor: grab; will-change: transform;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  filter: drop-shadow(calc((var(--mx) - 50) * -0.25px) calc(14px + (var(--my) - 50) * -0.15px) 18px rgba(0,0,0,.5));
+}
+.modal.show .m-card.tilt { animation: none; }
+.foil, .glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5; }
+.foil {
+  background:
+    repeating-linear-gradient(55deg, rgba(255,255,255,.10) 0 1.2cqw, rgba(255,255,255,0) 1.2cqw 3.4cqw),
+    linear-gradient(115deg,
+      rgba(255,0,140,0) 0%, rgba(255,0,140,.55) 16%, rgba(255,220,0,.55) 30%, rgba(0,255,160,.55) 44%,
+      rgba(0,190,255,.55) 58%, rgba(170,0,255,.55) 72%, rgba(255,0,140,.55) 86%, rgba(255,0,140,0) 100%);
+  background-size: 100% 100%, 260% 260%;
+  background-position: 0 0, calc(var(--mx) * 1%) calc(var(--my) * 1%);
+  mix-blend-mode: color-dodge;
+  opacity: calc(.35 + var(--d) * .55);
+}
+.glare {
+  background: radial-gradient(circle at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+    rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 18%, rgba(255,255,255,0) 50%);
+  mix-blend-mode: overlay;
+  opacity: calc(.55 + var(--d) * .45);
+}
+.t-castigo .foil { mix-blend-mode: screen; opacity: calc(.18 + var(--d) * .3); }
