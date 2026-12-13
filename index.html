@@ -15,14 +15,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600&family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
-      <button id="btnHome" class="icon-btn" aria-label="Ir a la portada">
-        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" /></svg>
-      </button>
       <div class="sobres" id="sobres" title="Sobres de Stitch">
         <div class="sob-txt"><b id="sobCount">0</b><span>/24 sobres</span></div>
         <div class="sob-bar"><i id="sobBar"></i></div>
@@ -39,7 +36,7 @@
 
     <nav class="pager">
       <button id="prev" class="circle" aria-label="Página anterior">‹</button>
-      <div id="pageLabel" class="pill-black">TEMPORADA 3</div>
+      <div id="pageLabel" class="pill-black" role="button" tabindex="0" aria-label="Elegir página">TEMPORADA 3</div>
       <button id="next" class="circle" aria-label="Página siguiente">›</button>
     </nav>
   </div>
@@ -52,6 +49,10 @@
     <div id="colCromos">
       <div id="colStats" class="stats"></div>
       <div id="colGrid" class="grid"></div>
+      <div class="col-extra">
+        <button id="btnWrapped" class="btn gold" hidden>Ver resumen de la temporada</button>
+        <button id="btnImage" class="btn">Guardar álbum como imagen</button>
+      </div>
       <div class="backup">
         <p>Los cromos se guardan solo en este móvil. Haz una copia de vez en cuando por si acaso.</p>
         <div class="backup-btns">
@@ -59,7 +60,7 @@
           <button id="btnImport" class="btn small">Restaurar copia</button>
           <button id="btnReset" class="btn small ghost">Vaciar álbum</button>
         </div>
-        <p class="ver">Versión 15</p>
+        <p class="ver">Versión 16</p>
         <input id="fileImport" type="file" accept="application/json,.json" hidden>
       </div>
     </div>
@@ -70,6 +71,6 @@
   <div id="toast" role="status"></div>
   <canvas id="fx"></canvas>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

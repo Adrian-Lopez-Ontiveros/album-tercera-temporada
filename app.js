@@ -69,7 +69,10 @@ function load() {
   } catch (e) { /* estado nuevo */ }
   return { v: 1, cards: {}, legendAt: null };
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('No queda espacio en el móvil para más fotos'); throw e; }
+}
 function st(n) { return S.cards[n] || { status: 'none', fails: 0 }; }
 function setSt(n, patch) { S.cards[n] = Object.assign({ status: 'none', fails: 0 }, S.cards[n], patch); }
 
@@ -112,11 +115,11 @@ function cardHTML(c, opts = {}) {
   const bar = c.tier === 'legend'
     ? `<div class="c-bar"><span class="c-bartxt">${SOBRES_META}/${SOBRES_META} sobres conseguidos</span></div>`
     : `<div class="c-bar"><span class="c-check ${done ? 'on' : ''}">${done ? '✓' : ''}</span></div>`;
-  const holo = (done && (c.tier === 'special' || c.tier === 'legend' || c.tier === 'castigo')) ? ' holo' : '';
+  const holo = (done && (c.tier === 'hard' || c.tier === 'special' || c.tier === 'legend' || c.tier === 'castigo')) ? ' holo' : '';
   return `<div class="card-wrap"><div class="card t-${c.tier}${holo}">
     <div class="c-head"><span class="c-title">${esc(c.t)}</span><span class="c-num">${num}</span></div>
     <div class="c-dia">${c.tier === 'legend' ? '<span class="c-leg">LEGENDARIA</span>' : '<span></span>'}<span>${'◆'.repeat(T.dia)}</span></div>
-    <div class="c-img"><span class="c-emoji">${c.e}</span></div>
+    <div class="c-img">${done && typeof c.n === 'number' && st(c.n).photo ? `<img class="c-photo" src="${st(c.n).photo}" alt="">` : `<span class="c-emoji">${c.e}</span>`}</div>
     <div class="c-desc">${esc(c.d)}</div>
     <div class="c-foot">${foot}</div>
     ${bar}
@@ -609,6 +612,12 @@ function showForm(n) {
       <label class="f-row"><span>Fecha</span><input type="date" name="date" value="${x.date || today()}" max="${today()}" required></label>
       <label class="f-note"><span>Recuerdo <small>(opcional)</small></span>
         <textarea name="note" maxlength="140" rows="3" placeholder="¿Qué pasó? ¿Quién ganó?">${esc(x.note || '')}</textarea></label>
+      <div class="f-photo">
+        <span>Foto <small>(opcional)</small></span>
+        <label class="ph-pick"><input type="file" accept="image/*" name="photoFile" hidden>
+          <span class="ph-prev">${x.photo ? `<img src="${x.photo}" alt="">` : '📷'}</span><b>${x.photo ? 'Cambiar foto' : 'Añadir foto'}</b></label>
+        ${x.photo ? '<button type="button" class="link-btn dark" data-rmphoto>Quitar foto</button>' : ''}
+      </div>
       ${canDouble ? '<label class="chk"><input type="checkbox" name="double"><span>Usar la <b>Carta doble</b>: +1 sobre extra</span></label>' : ''}
       <div class="m-acts">
         <button class="act act-win" type="submit"><span class="act-ico">✓</span>
@@ -617,12 +626,22 @@ function showForm(n) {
       </div>
     </form>`;
   const f = info.querySelector('form');
+  let photo = x.photo || null;
+  const prev = f.querySelector('.ph-prev'), pickTxt = f.querySelector('.ph-pick b');
+  f.photoFile.onchange = async () => {
+    const file = f.photoFile.files[0]; if (!file) return;
+    pickTxt.textContent = 'Cargando…';
+    try { photo = await shrinkPhoto(file); prev.innerHTML = `<img src="${photo}" alt="">`; pickTxt.textContent = 'Cambiar foto'; }
+    catch (_) { pickTxt.textContent = 'No se pudo cargar'; }
+  };
+  const rm = f.querySelector('[data-rmphoto]');
+  if (rm) rm.onclick = () => { photo = null; prev.textContent = '📷'; pickTxt.textContent = 'Añadir foto'; rm.remove(); };
   f.onsubmit = ev => {
     ev.preventDefault();
     const fd = new FormData(f);
     const before = sobres();
     const wasLocked = !legendUnlocked();
-    const patch = { status: 'done', date: fd.get('date') || today(), note: String(fd.get('note') || '').trim() };
+    const patch = { status: 'done', date: fd.get('date') || today(), note: String(fd.get('note') || '').trim(), photo };
     if (canDouble) patch.double = !!fd.get('double');
     setSt(n, patch);
     save();
@@ -691,7 +710,8 @@ async function stick(n, gained, unlockedNow) {
     if (lg) lg.classList.add('stick');
     SFX.legend(); buzz([90, 60, 90, 60, 250]);
     celebrate();
-    await wait(1400);
+    await wait(1600);
+    await showWrapped();
     openLegend();
   }
 }
@@ -894,6 +914,7 @@ function refreshCollection() {
     <div><b>${doneCount()}</b><span>de ${TOTAL} cromos</span></div>
     <div><b>${Math.min(s, SOBRES_META)}</b><span>de ${SOBRES_META} sobres</span></div>
     <div><b>${fails}</b><span>fallos</span></div>`;
+  $('#btnWrapped').hidden = !legendUnlocked();
   const items = CARDS.map(c => {
     const x = st(c.n);
     if (x.status === 'done') return `<button class="ci" data-n="${c.n}">${cardHTML(c, { done: true })}</button>`;
@@ -994,7 +1015,6 @@ $('#btnReset').addEventListener('click', () => {
   S = { v: 1, cards: {}, legendAt: null }; save(); renderPages(); refreshCollection(); toast('Álbum vaciado');
 });
 
-$('#btnHome').addEventListener('click', () => goToPage(0));
 
 /* ---------------- Toast ---------------- */
 let toastT;
@@ -1045,3 +1065,173 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layo
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));
 }
+
+
+/* ---------------- Foto del cromo: se reduce para que quepa en el móvil ---------------- */
+function shrinkPhoto(file, max = 640) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      res(cv.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+
+/* ---------------- Brillo de los cromos al inclinar el móvil ---------------- */
+window.addEventListener('deviceorientation', e => {
+  if (e.gamma == null) return;
+  const x = Math.max(-30, Math.min(30, e.gamma)) / 30, y = Math.max(-30, Math.min(30, (e.beta || 0) - 40)) / 30;
+  document.documentElement.style.setProperty('--tiltx', (50 + x * 50).toFixed(1) + '%');
+  document.documentElement.style.setProperty('--tilty', (50 + y * 50).toFixed(1) + '%');
+  document.documentElement.classList.add('has-tilt');
+});
+
+/* ---------------- Elegir página desde la píldora de abajo ---------------- */
+$('#pageLabel').addEventListener('click', () => {
+  const item = (key, big, small, cls = '') => {
+    const p = pageOf(key), here = (p % 2 === 0 ? p / 2 : (p + 1) / 2) === cur;
+    return `<button class="pp ${cls}${here ? ' here' : ''}" data-p="${p}"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</button>`;
+  };
+  const cards = CARDS.map(c => item(c.n, pad(c.n), '', `t-${c.tier}${st(c.n).status === 'done' ? ' done' : ''}`)).join('');
+  openModal(`<div class="pp-box"><h3>Ir a la página</h3>
+    <div class="pp-grid">${item('cover', 'Portada', '', 'wide')}${item('intro', 'Inicio', '', 'wide')}${cards}${item('legend', '🏆', 'Final', 'wide')}</div></div>`);
+  mbox.querySelectorAll('.pp').forEach(b => (b.onclick = () => { closeModal(); goToPage(+b.dataset.p); }));
+});
+
+/* ---------------- Guardar el álbum como imagen ---------------- */
+function tierColors(tier) {
+  const el = document.createElement('div');
+  el.className = 'card t-' + tier; el.style.cssText = 'position:absolute;visibility:hidden';
+  document.body.appendChild(el);
+  const cs = getComputedStyle(el);
+  const r = { bd: cs.getPropertyValue('--c-bd').trim() || '#3b6fd8', bg: cs.backgroundColor, tx: cs.getPropertyValue('--c-tx').trim() || '#1e3a8a' };
+  el.remove();
+  return r;
+}
+const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+async function albumImage() {
+  const cols = 5, tw = 200, th = 270, gap = 16, pad0 = 40, head = 190;
+  const list = [...CARDS, LEGEND];
+  const rows = Math.ceil(list.length / cols);
+  const W = pad0 * 2 + cols * tw + (cols - 1) * gap, H = head + rows * (th + gap) + 90;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, '#1e3a8a'); bgr.addColorStop(1, '#0f1d4d');
+  g.fillStyle = bgr; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.fillStyle = '#fbbf24';
+  g.font = '64px "Lilita One", sans-serif'; g.fillText('V + A · TEMPORADA 3', W / 2, 90);
+  g.fillStyle = '#fff'; g.font = '800 30px Nunito, sans-serif';
+  g.fillText(`${doneCount()} de ${TOTAL} cromos · ${Math.min(sobres(), SOBRES_META)} de ${SOBRES_META} sobres`, W / 2, 140);
+  const colors = {};
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i], x = pad0 + (i % cols) * (tw + gap), y = head + Math.floor(i / cols) * (th + gap);
+    const done = c.n === 'legend' ? legendUnlocked() : st(c.n).status === 'done';
+    if (!done) {
+      g.fillStyle = 'rgba(255,255,255,.08)'; rrect(g, x, y, tw, th, 16); g.fill();
+      g.setLineDash([10, 8]); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; rrect(g, x + 2, y + 2, tw - 4, th - 4, 15); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '64px "Bebas Neue", sans-serif';
+      g.fillText(c.n === 'legend' ? '🔒' : pad(c.n), x + tw / 2, y + th / 2 + 22);
+      continue;
+    }
+    const col = colors[c.tier] || (colors[c.tier] = tierColors(c.tier));
+    g.fillStyle = col.bg; rrect(g, x, y, tw, th, 16); g.fill();
+    g.strokeStyle = col.bd; g.lineWidth = 8; rrect(g, x + 4, y + 4, tw - 8, th - 8, 13); g.stroke();
+    g.fillStyle = col.tx; g.textAlign = 'left'; g.font = '34px "Bebas Neue", sans-serif';
+    g.fillText(c.n === 'legend' ? 'FINAL' : pad(c.n), x + 16, y + 42); g.textAlign = 'center';
+    const ph = typeof c.n === 'number' && st(c.n).photo ? await loadImg(st(c.n).photo) : null;
+    const ix = x + 16, iy = y + 54, iw = tw - 32, ih = 140;
+    if (ph) {
+      g.save(); rrect(g, ix, iy, iw, ih, 10); g.clip();
+      const k = Math.max(iw / ph.width, ih / ph.height);
+      g.drawImage(ph, ix + (iw - ph.width * k) / 2, iy + (ih - ph.height * k) / 2, ph.width * k, ph.height * k);
+      g.restore();
+    } else {
+      g.fillStyle = 'rgba(255,255,255,.5)'; rrect(g, ix, iy, iw, ih, 10); g.fill();
+      g.font = '78px sans-serif'; g.fillText(c.e, x + tw / 2, iy + ih / 2 + 27);
+    }
+    g.fillStyle = col.tx; g.font = '22px "Lilita One", sans-serif';
+    const words = c.t.split(' '); let line = '', ly = y + 222;
+    for (const w of words) { if (g.measureText(line + w).width > tw - 24 && line) { g.fillText(line.trim(), x + tw / 2, ly); line = ''; ly += 25; } line += w + ' '; }
+    g.fillText(line.trim(), x + tw / 2, ly);
+  }
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '800 24px Nunito, sans-serif';
+  g.fillText('16/12/23 · ' + fmt(today()), W / 2, H - 36);
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+$('#btnImage').addEventListener('click', async () => {
+  const b = $('#btnImage'); b.disabled = true; b.textContent = 'Creando imagen…';
+  try {
+    await document.fonts.ready;
+    const blob = await albumImage();
+    const file = new File([blob], 'album-temporada-3.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Álbum V + A · Temporada 3' }).catch(() => {});
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  } finally { b.disabled = false; b.textContent = 'Guardar álbum como imagen'; }
+});
+
+/* ---------------- Resumen de la temporada ---------------- */
+function wrappedSlides() {
+  const done = CARDS.filter(c => st(c.n).status === 'done').map(c => ({ c, x: st(c.n) }))
+    .sort((a, b) => (a.x.date || '').localeCompare(b.x.date || '') || a.c.n - b.c.n);
+  const days = d => Math.round((new Date(d + 'T12:00') - new Date(done[0].x.date + 'T12:00')) / 864e5) + 1;
+  const end = S.legendAt || today();
+  const fails = CARDS.reduce((a, c) => a + (st(c.n).fails || 0), 0);
+  const hardest = [...done].sort((a, b) => (b.x.fails || 0) - (a.x.fails || 0))[0];
+  const best = [...done].filter(d => d.x.note).sort((a, b) => b.x.note.length - a.x.note.length)[0];
+  const first = done[0], last = done[done.length - 1];
+  const s = [];
+  s.push({ cls: 'w-a', html: '<small>Temporada 3</small><h2>Vuestro resumen</h2><p>Toca para seguir</p>' });
+  if (first) s.push({ cls: 'w-b', html: `<small>Habéis tardado</small><div class="w-big">${days(end)}</div><h2>${days(end) === 1 ? 'día' : 'días'}</h2><p>del ${fmt(first.x.date)} al ${fmt(end)}</p>` });
+  s.push({ cls: 'w-c', html: `<small>Cromos pegados</small><div class="w-big">${done.length}</div><h2>de ${TOTAL}</h2><p>${fails ? `y ${fails} ${fails === 1 ? 'fallo' : 'fallos'} por el camino` : '¡sin fallar ni uno!'}</p>` });
+  if (first) s.push({ cls: 'w-d', html: `<small>El primer cromo</small><div class="w-emo">${first.c.e}</div><h2>${esc(first.c.t)}</h2><p>${fmt(first.x.date)}</p>` });
+  if (hardest && hardest.x.fails) s.push({ cls: 'w-e', html: `<small>El que más os costó</small><div class="w-emo">${hardest.c.e}</div><h2>${esc(hardest.c.t)}</h2><p>${hardest.x.fails + 1} intentos</p>` });
+  if (best) s.push({ cls: 'w-f', html: `<small>El recuerdo más largo</small><p class="w-note">“${esc(best.x.note)}”</p><p>${esc(best.c.t)} · ${fmt(best.x.date)}</p>` });
+  if (last && last !== first) s.push({ cls: 'w-d', html: `<small>El último cromo</small><div class="w-emo">${last.c.e}</div><h2>${esc(last.c.t)}</h2><p>${fmt(last.x.date)}</p>` });
+  s.push({ cls: 'w-a', html: '<div class="rv-circle w-circle"><span>V + A</span></div><h2>¡Feliz 3er aniversario!</h2><p>A por la Temporada 4 💜</p>', end: true });
+  return s;
+}
+function showWrapped() {
+  return new Promise(res => {
+    const slides = wrappedSlides();
+    const w = document.createElement('div');
+    w.className = 'wrapped';
+    w.innerHTML = `<div class="w-bars">${slides.map(() => '<i><b></b></i>').join('')}</div>
+      <button class="w-x" aria-label="Cerrar">✕</button><div class="w-slide"></div>`;
+    document.body.appendChild(w);
+    let i = -1, timer = 0;
+    const bars = [...w.querySelectorAll('.w-bars b')];
+    const close = () => { clearTimeout(timer); w.classList.remove('show'); setTimeout(() => { w.remove(); res(); }, 350); };
+    const go = k => {
+      if (k < 0) k = 0;
+      if (k >= slides.length) return close();
+      i = k;
+      bars.forEach((b, j) => { b.style.transition = 'none'; b.style.width = j < i ? '100%' : '0%'; });
+      requestAnimationFrame(() => requestAnimationFrame(() => { bars[i].style.transition = 'width 6s linear'; bars[i].style.width = '100%'; }));
+      const sl = w.querySelector('.w-slide');
+      sl.className = 'w-slide ' + slides[i].cls;
+      w.classList.toggle('light', slides[i].cls === 'w-f');
+      sl.innerHTML = slides[i].html + (slides[i].end ? '<button class="btn gold w-done">Ver la carta legendaria</button>' : '');
+      const btn = sl.querySelector('.w-done'); if (btn) btn.onclick = e => { e.stopPropagation(); close(); };
+      SFX.coin();
+      clearTimeout(timer);
+      if (!slides[i].end) timer = setTimeout(() => go(i + 1), 6000);
+    };
+    w.querySelector('.w-x').onclick = e => { e.stopPropagation(); close(); };
+    w.addEventListener('click', e => { const r = w.getBoundingClientRect(); const back = e.clientX < r.width * 0.3; if (!back && slides[i].end) return; go(back ? i - 1 : i + 1); });
+    requestAnimationFrame(() => w.classList.add('show'));
+    go(0);
+  });
+}
+$('#btnWrapped').addEventListener('click', () => { closeCollection(); showWrapped(); });
