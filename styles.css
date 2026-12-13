@@ -433,3 +433,4 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 /* Solo se ve (y se puede tocar) la cara que toca según el giro de la hoja */
 .leaf.past .face.front, .leaf:not(.past) .face.back { visibility: hidden; }
 .leaf, #book { transition: none; }
+.backup .ver { margin: 12px 0 0; font-size: 11px; opacity: .45; text-align: right; }
