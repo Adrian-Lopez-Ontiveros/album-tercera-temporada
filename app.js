@@ -506,16 +506,16 @@ function actionsHTML(n) {
   const special = c.tier === 'special';
   if (x.status === 'done') {
     return `<div class="m-acts">
-      <button class="act act-edit" data-act="edit"><span class="act-ico">✎</span><span class="act-txt"><b>Editar recuerdo</b><small>Fecha y nota</small></span></button>
+      <button class="act act-edit" data-act="edit"><span class="act-ico">✎</span><span class="act-txt"><b>Editar recuerdo</b></span></button>
     </div>
     <button class="link-btn" data-act="undo">Despegar cromo</button>`;
   }
   return `<div class="m-acts">
     <button class="act act-win" data-act="win"><span class="act-ico">✓</span>
-      <span class="act-txt"><b>${special ? 'Usar carta' : '¡Superado!'}</b><small>Pegar cromo${daSobre(n) ? ' · +1 sobre' : ''}</small></span>
+      <span class="act-txt"><b>${special ? 'Usar carta' : 'Superado'}</b></span>
       <span class="act-shine"></span></button>
     ${special ? '' : `<button class="act act-fail" data-act="fail"><span class="act-ico">✕</span>
-      <span class="act-txt"><b>Fallado</b><small>Vuelve al mazo</small></span></button>`}
+      <span class="act-txt"><b>Fallado</b></span></button>`}
   </div>`;
 }
 
@@ -612,13 +612,11 @@ function showForm(n) {
       ${canDouble ? '<label class="chk"><input type="checkbox" name="double"><span>Usar la <b>Carta doble</b>: +1 sobre extra</span></label>' : ''}
       <div class="m-acts">
         <button class="act act-win" type="submit"><span class="act-ico">✓</span>
-          <span class="act-txt"><b>${editing ? 'Guardar' : 'Pegar cromo'}</b><small>${editing ? 'Actualizar recuerdo' : '¡A por el sobre!'}</small></span>
+          <span class="act-txt"><b>${editing ? 'Guardar' : 'Pegar cromo'}</b></span>
           <span class="act-shine"></span></button>
       </div>
-      <button class="link-btn dark" type="button" data-back>Volver</button>
     </form>`;
   const f = info.querySelector('form');
-  f.querySelector('[data-back]').onclick = () => openCard(n);
   f.onsubmit = ev => {
     ev.preventDefault();
     const fd = new FormData(f);
@@ -762,11 +760,24 @@ function audio() {
     if (!C) return null;
     actx = new C();
   }
-  if (actx.state === 'suspended') actx.resume();
+  if (actx.state !== 'running') actx.resume().catch(() => {});
   return actx;
 }
-// iPhone solo deja sonar después de un toque: lo despertamos en el primero
-document.addEventListener('pointerdown', () => { if (soundOn) audio(); }, { capture: true });
+// iPhone: que suene aunque el móvil esté en modo silencio (iOS 17+)
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+// iPhone solo deja sonar si el audio se "despierta" dentro de un toque terminado
+// (touchend/click, no al apoyar el dedo) y reproduciendo algo en ese momento.
+let unlocked = false;
+function unlockAudio() {
+  if (unlocked || !soundOn) return;
+  const a = audio(); if (!a) return;
+  const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource();
+  src.buffer = b; src.connect(a.destination); src.start(0);
+  if (a.state === 'running') unlocked = true;
+  else a.resume().then(() => { unlocked = a.state === 'running'; });
+}
+['touchend', 'click', 'pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actx && actx.state !== 'running') { unlocked = false; } });
 
 function noiseSrc(a, dur) {
   const b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate);
@@ -799,7 +810,7 @@ function noiseHit(a, t, dur, type, f0, f1, vol, q = 0.9) {
   s.start(t); s.stop(t + dur + 0.02);
 }
 const SFX = {
-  flip() { const a = audio(); if (!a) return; noiseHit(a, a.currentTime, 0.36, 'bandpass', 700, 3800, 0.22, 0.7); },
+  flip() { const a = audio(); if (!a) return; noiseHit(a, a.currentTime, 0.4, 'bandpass', 600, 3600, 0.5, 0.6); noiseHit(a, a.currentTime + 0.05, 0.25, 'highpass', 3000, 5000, 0.12); },
   stick() {
     const a = audio(); if (!a) return; const t = a.currentTime;
     noiseHit(a, t, 0.06, 'highpass', 2500, 1800, 0.25);

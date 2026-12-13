@@ -645,3 +645,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .m-form .chk span b { font-weight: 900; }
 .m-form .m-acts { margin-top: 4px; }
 .m-form .act-win { box-shadow: 0 4px 0 #b7860f; }
+
+/* v13: botones rectos, sin esquinas redondeadas, solo con la palabra */
+.act, .act-ico { border-radius: 0; }
+.act { justify-content: center; padding: 14px 12px; }
+.act-txt { align-items: center; }
+.act-txt b { font-size: 22px; }
+.act-ico { width: 34px; height: 34px; }
+/* Contador de sobres sin el icono del regalo */
+.sobres { grid-template-columns: 1fr; padding-left: 12px; }
