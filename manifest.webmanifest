@@ -1,0 +1,17 @@
+{
+  "name": "Álbum V + A · Temporada 3",
+  "short_name": "V + A",
+  "description": "Álbum de cromos de los retos del 3er aniversario",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#13285f",
+  "theme_color": "#13285f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

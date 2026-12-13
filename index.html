@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#172e6e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="V + A">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>Álbum V + A · Temporada 3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600&family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button id="btnHome" class="icon-btn" aria-label="Ir a la portada">
+        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" /></svg>
+      </button>
+      <div class="sobres" id="sobres" title="Sobres de Stitch">
+        <span class="sob-ico">🎁</span>
+        <div class="sob-txt"><b id="sobCount">0</b><span>/24 sobres</span></div>
+        <div class="sob-bar"><i id="sobBar"></i></div>
+      </div>
+      <button id="btnGrid" class="icon-btn" aria-label="Ver colección">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+      </button>
+    </header>
+
+    <main id="stage"><div id="book"></div></main>
+
+    <nav class="pager">
+      <button id="prev" class="circle" aria-label="Página anterior">‹</button>
+      <div id="pageLabel" class="pill-black">TEMPORADA 3</div>
+      <button id="next" class="circle" aria-label="Página siguiente">›</button>
+    </nav>
+  </div>
+
+  <section id="collection" class="panel" hidden>
+    <div class="panel-head">
+      <h2>Mi colección</h2>
+      <button id="colClose" class="icon-btn" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="colStats" class="stats"></div>
+    <div id="colGrid" class="grid"></div>
+    <div class="backup">
+      <p>Los cromos se guardan solo en este móvil. Haz una copia de vez en cuando por si acaso.</p>
+      <div class="backup-btns">
+        <button id="btnExport" class="btn small">Guardar copia</button>
+        <button id="btnImport" class="btn small">Restaurar copia</button>
+        <button id="btnReset" class="btn small ghost">Vaciar álbum</button>
+      </div>
+      <input id="fileImport" type="file" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <div id="modal" class="modal" hidden><div id="modalBox" class="modal-box"></div></div>
+  <div id="toast" role="status"></div>
+  <canvas id="fx"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
