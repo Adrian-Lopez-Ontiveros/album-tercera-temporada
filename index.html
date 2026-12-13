@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600&family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <div id="app">
@@ -28,6 +28,9 @@
         <div class="sob-txt"><b id="sobCount">0</b><span>/24 sobres</span></div>
         <div class="sob-bar"><i id="sobBar"></i></div>
       </div>
+      <button id="btnSound" class="icon-btn" aria-label="Silenciar">
+        <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
       <button id="btnGrid" class="icon-btn" aria-label="Ver colección">
         <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
       </button>
@@ -44,19 +47,22 @@
 
   <section id="collection" class="panel" hidden>
     <div class="panel-head">
-      <h2>Mi colección</h2>
+      <div class="tabs"><button data-tab="cromos" class="on">Cromos</button><button data-tab="diario">Diario</button></div>
       <button id="colClose" class="icon-btn" aria-label="Cerrar">✕</button>
     </div>
-    <div id="colStats" class="stats"></div>
-    <div id="colGrid" class="grid"></div>
+    <div id="colCromos">
+      <div id="colStats" class="stats"></div>
+      <div id="colGrid" class="grid"></div>
+    </div>
+    <div id="colDiary" class="diary" hidden></div>
     <div class="backup">
       <p>Los cromos se guardan solo en este móvil. Haz una copia de vez en cuando por si acaso.</p>
-      <p class="ver">Versión 10</p>
       <div class="backup-btns">
         <button id="btnExport" class="btn small">Guardar copia</button>
         <button id="btnImport" class="btn small">Restaurar copia</button>
         <button id="btnReset" class="btn small ghost">Vaciar álbum</button>
       </div>
+      <p class="ver">Versión 11</p>
       <input id="fileImport" type="file" accept="application/json,.json" hidden>
     </div>
   </section>
@@ -65,6 +71,6 @@
   <div id="toast" role="status"></div>
   <canvas id="fx"></canvas>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

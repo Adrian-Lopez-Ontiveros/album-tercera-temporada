@@ -171,7 +171,7 @@ const flagHTML = '<span class="flag"><i></i><i></i><i></i></span>';
 
 function pageHTML(key) {
   if (key === 'cover') {
-    return `<div class="pg pg-cover">${reversoHTML('<div class="rv-album">ÁLBUM DE CROMOS</div><div class="rv-hint">desliza para abrir ←</div>')}</div>`;
+    return `<div class="pg pg-cover">${reversoHTML('<div class="rv-album">ÁLBUM DE CROMOS</div>')}</div>`;
   }
   if (key === 'back') {
     return `<div class="pg pg-cover">${reversoHTML('<div class="rv-album">¡FELIZ 3er ANIVERSARIO!</div>')}</div>`;
@@ -320,6 +320,7 @@ function animateTo(i, toRot, newCur) {
     const r0 = leaf._rot ?? (i < cur ? -180 : 0), o0 = bookOff, o1 = offsetFor(newCur);
     const dur = Math.max(220, 560 * Math.abs(toRot - r0) / 180);
     shadowFor(newCur);
+    if (newCur !== cur) SFX.flip();
     const t0 = performance.now();
     const ease = t => 1 - Math.pow(1 - t, 3);
     const step = now => {
@@ -648,18 +649,23 @@ function undo(n) {
 async function stick(n, gained, unlockedNow) {
   closeCollection();
   renderPages();
+  // El contador enseña lo que había antes y sube al abrir el sobre
+  if (gained > 0) hudShow(sobres() - gained);
   await goToPage(pageOf(n));
   const el = book.querySelector(`[data-slot="${n}"]`);
   if (el) {
     el.classList.add('stick');
     const r = el.getBoundingClientRect();
-    setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 2, CARD[n].tier === 'special' ? 90 : 60), 380);
+    setTimeout(() => {
+      SFX.stick(); buzz(40);
+      burst(r.left + r.width / 2, r.top + r.height / 2, CARD[n].tier === 'special' ? 90 : 60);
+    }, 380);
     setTimeout(() => el.classList.remove('stick'), 1200);
   }
   if (gained > 0) {
-    $('#sobres').classList.add('pop');
-    setTimeout(() => $('#sobres').classList.remove('pop'), 900);
-    toast(`+${gained} ${gained > 1 ? 'sobres' : 'sobre'} de Stitch 🎁  ${Math.min(sobres(), SOBRES_META)}/${SOBRES_META}`);
+    await wait(1300);
+    await openPacks(gained, sobres() - gained);
+    hudShow(sobres());
   } else {
     toast('¡Cromo pegado! ✨');
   }
@@ -667,14 +673,173 @@ async function stick(n, gained, unlockedNow) {
     S.legendAt = today();
     save();
     renderPages();
-    await wait(2200);
+    await wait(600);
     await goToPage(pageOf('legend'));
     const lg = book.querySelector('[data-open="legend"]');
     if (lg) lg.classList.add('stick');
+    SFX.legend(); buzz([90, 60, 90, 60, 250]);
     celebrate();
     await wait(1400);
     openLegend();
   }
+}
+
+/* ---------------- Sobres de Stitch: animación de abrir ---------------- */
+function hudShow(v) {
+  $('#sobCount').textContent = Math.min(v, SOBRES_META);
+  $('#sobBar').style.width = Math.min(100, v / SOBRES_META * 100) + '%';
+}
+
+function openPacks(count, from) {
+  return new Promise(res => {
+    const ov = document.createElement('div');
+    ov.className = 'pack-ov';
+    ov.innerHTML = `<div class="pack-stage">${Array.from({ length: count }, (_, k) => `
+        <div class="pack" style="--k:${k - (count - 1) / 2}">
+          <div class="pack-top"></div>
+          <div class="pack-body">
+            <div class="pack-shine"></div>
+            <div class="pack-logo">V + A</div>
+            <div class="pack-name">SOBRE</div>
+            <div class="pack-sub">de Stitch · Temporada 3</div>
+          </div>
+          <div class="pack-plus">+1</div>
+        </div>`).join('')}</div>
+      <p class="pack-hint">Toca el sobre para abrirlo</p>`;
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+    const packs = [...ov.querySelectorAll('.pack')];
+    let opened = 0, shown = from;
+    ov.addEventListener('click', () => {
+      const p = packs[opened];
+      if (!p) return;
+      opened++;
+      p.classList.add('open');
+      SFX.tear(); buzz(25);
+      setTimeout(() => {
+        const r = p.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height * 0.35, 55);
+        SFX.coin();
+        shown++;
+        hudShow(shown);
+        $('#sobres').classList.add('pop');
+        setTimeout(() => $('#sobres').classList.remove('pop'), 900);
+      }, 380);
+      if (opened === packs.length) {
+        setTimeout(() => {
+          ov.querySelector('.pack-hint').textContent =
+            `+${count} ${count > 1 ? 'sobres' : 'sobre'} de Stitch · ${Math.min(from + count, SOBRES_META)}/${SOBRES_META}`;
+        }, 400);
+        setTimeout(() => {
+          ov.classList.remove('show');
+          setTimeout(() => { ov.remove(); res(); }, 320);
+        }, 1900);
+      }
+    });
+  });
+}
+
+/* ---------------- Sonidos (hechos con el propio navegador) y vibración ---------------- */
+const SND_KEY = 'va-sound';
+let soundOn = localStorage.getItem(SND_KEY) !== 'off';
+let actx = null;
+function audio() {
+  if (!soundOn) return null;
+  if (!actx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    actx = new C();
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+// iPhone solo deja sonar después de un toque: lo despertamos en el primero
+document.addEventListener('pointerdown', () => { if (soundOn) audio(); }, { capture: true });
+
+function noiseSrc(a, dur) {
+  const b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource();
+  s.buffer = b;
+  return s;
+}
+function tone(a, freq, t, dur, type = 'sine', vol = 0.14, toFreq) {
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function noiseHit(a, t, dur, type, f0, f1, vol, q = 0.9) {
+  const s = noiseSrc(a, dur), f = a.createBiquadFilter(), g = a.createGain();
+  f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(a.destination);
+  s.start(t); s.stop(t + dur + 0.02);
+}
+const SFX = {
+  flip() { const a = audio(); if (!a) return; noiseHit(a, a.currentTime, 0.36, 'bandpass', 700, 3800, 0.22, 0.7); },
+  stick() {
+    const a = audio(); if (!a) return; const t = a.currentTime;
+    noiseHit(a, t, 0.06, 'highpass', 2500, 1800, 0.25);
+    tone(a, 520, t + 0.01, 0.16, 'sine', 0.18, 170);
+  },
+  tear() {
+    const a = audio(); if (!a) return; const t = a.currentTime;
+    for (let k = 0; k < 5; k++) noiseHit(a, t + k * 0.055, 0.09, 'highpass', 1800 + k * 400, 3000, 0.16, 0.6);
+  },
+  coin() { const a = audio(); if (!a) return; const t = a.currentTime; tone(a, 988, t, 0.14, 'triangle', 0.13); tone(a, 1319, t + 0.09, 0.3, 'triangle', 0.13); },
+  legend() {
+    const a = audio(); if (!a) return; const t = a.currentTime;
+    [523, 659, 784, 1047, 1319].forEach((f, k) => tone(a, f, t + k * 0.11, 0.55, 'triangle', 0.12));
+  },
+};
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+
+function paintSoundBtn() {
+  const b = $('#btnSound');
+  b.classList.toggle('muted', !soundOn);
+  b.setAttribute('aria-label', soundOn ? 'Silenciar' : 'Activar sonido');
+}
+$('#btnSound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem(SND_KEY, soundOn ? 'on' : 'off');
+  paintSoundBtn();
+  if (soundOn) SFX.coin();
+});
+paintSoundBtn();
+
+/* ---------------- Bienvenida (solo la primera vez) ---------------- */
+const WELCOME_KEY = 'va-welcome';
+function showWelcome() {
+  if (localStorage.getItem(WELCOME_KEY)) return;
+  const w = document.createElement('div');
+  w.className = 'welcome';
+  w.innerHTML = `<div class="w-box">
+      <div class="rv-circle w-circle"><span>V + A</span></div>
+      <h1>¡Bienvenida!</h1>
+      <p class="w-t">TEMPORADA 3</p>
+      <p>Este es vuestro álbum de cromos. Cada reto que superéis es un cromo para pegar.</p>
+      <ul><li><b>34</b> retos</li><li><b>24</b> sobres</li><li><b>1</b> carta legendaria</li></ul>
+      <button class="btn gold" id="wGo">Abrir el álbum</button>
+    </div>`;
+  document.body.appendChild(w);
+  requestAnimationFrame(() => w.classList.add('show'));
+  w.querySelector('#wGo').onclick = () => {
+    localStorage.setItem(WELCOME_KEY, '1');
+    audio();
+    w.classList.remove('show');
+    setTimeout(() => { w.remove(); flip(1); }, 450);
+  };
 }
 
 /* ---------------- Colección ---------------- */
@@ -703,7 +868,67 @@ function refreshCollection() {
     : `<button class="ci" data-n="legend"><div class="ghost-card t-legend"><b>🔒</b><span>Legendaria</span></div></button>`);
   const g = $('#colGrid');
   g.innerHTML = items.join('');
-  g.querySelectorAll('.ci').forEach(b => (b.onclick = () => openCard(b.dataset.n === 'legend' ? 'legend' : +b.dataset.n)));
+  g.querySelectorAll('.ci').forEach(b => (b.onclick = () => goToCard(b.dataset.n === 'legend' ? 'legend' : +b.dataset.n)));
+  renderDiary();
+}
+
+/* Desde la colección: cierra, va a la página del reto en el álbum y lo abre */
+async function goToCard(key) {
+  closeCollection();
+  await wait(280);
+  await goToPage(pageOf(key));
+  openCard(key);
+}
+
+/* Pestañas Cromos / Diario */
+document.querySelectorAll('.tabs [data-tab]').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tabs [data-tab]').forEach(x => x.classList.toggle('on', x === b));
+    const diary = b.dataset.tab === 'diario';
+    $('#colCromos').hidden = diary;
+    $('#colDiary').hidden = !diary;
+  };
+});
+
+/* Diario de la temporada: los recuerdos en orden de fecha */
+const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+function renderDiary() {
+  const done = CARDS.filter(c => st(c.n).status === 'done')
+    .map(c => ({ c, x: st(c.n) }))
+    .sort((a, b) => (a.x.date || '').localeCompare(b.x.date || '') || a.c.n - b.c.n);
+  const box = $('#colDiary');
+  if (!done.length) {
+    box.innerHTML = '<div class="d-empty"><div>📖</div><p>Aún no hay recuerdos.<br>Cuando peguéis el primer cromo, empezará aquí el diario de la Temporada 3.</p></div>';
+    return;
+  }
+  const groups = [];
+  for (const it of done) {
+    const g = groups[groups.length - 1];
+    if (g && g.date === it.x.date) g.items.push(it); else groups.push({ date: it.x.date, items: [it] });
+  }
+  const first = done[0].x.date, last = done[done.length - 1].x.date;
+  let html = `<div class="d-head"><h3>Diario de la Temporada 3</h3>
+    <p>${done.length} ${done.length === 1 ? 'recuerdo' : 'recuerdos'} · del ${fmt(first)} al ${fmt(last)}</p></div><ol class="d-list">`;
+  for (const g of groups) {
+    html += `<li class="d-day"><div class="d-date">${longDate(g.date)}</div>`;
+    for (const { c, x } of g.items) {
+      html += `<button class="d-item t-${c.tier}" data-n="${c.n}">
+        <span class="d-emoji">${c.e}</span>
+        <span class="d-body"><b>${pad(c.n)} · ${esc(c.t)}</b>
+          ${x.note ? `<span class="d-note">“${esc(x.note)}”</span>` : ''}
+          ${x.fails ? `<small>al ${x.fails + 1}º intento${x.double ? ' · carta doble' : ''}</small>` : (x.double ? '<small>carta doble</small>' : '')}
+        </span></button>`;
+    }
+    html += '</li>';
+  }
+  if (legendUnlocked() && S.legendAt) {
+    html += `<li class="d-day"><div class="d-date">${longDate(S.legendAt)}</div>
+      <button class="d-item t-legend" data-n="legend"><span class="d-emoji">🏆</span>
+      <span class="d-body"><b>¡Colección completa!</b><span class="d-note">Carta legendaria desbloqueada</span></span></button></li>`;
+  }
+  html += '</ol>';
+  box.innerHTML = html;
+  box.querySelectorAll('.d-item').forEach(b => (b.onclick = () => goToCard(b.dataset.n === 'legend' ? 'legend' : +b.dataset.n)));
 }
 
 /* Copia de seguridad (por si el móvil borra los datos) */
@@ -777,6 +1002,7 @@ function tick() {
 buildBook();
 size();
 resizeFx();
+showWelcome();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout());
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
