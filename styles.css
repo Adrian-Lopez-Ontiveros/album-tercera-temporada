@@ -735,3 +735,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .wrapped.light .w-bars i { background: rgba(30,58,138,.2); }
 .wrapped.light .w-bars b { background: var(--navy); }
 .wrapped.light .w-x { color: var(--navy); }
+
+/* v17: dibujos a mano en las cartas */
+.c-draw { width: 82%; height: 82%; object-fit: contain; pointer-events: none; user-select: none; }
+.d-draw { width: 38px; height: 38px; object-fit: contain; display: block; }
+.w-draw { width: 170px; height: 170px; object-fit: contain; filter: invert(1); }
+.w-f .w-draw { filter: none; }

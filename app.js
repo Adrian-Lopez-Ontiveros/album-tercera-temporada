@@ -55,6 +55,10 @@ const CARDS = [
 ];
 const LEGEND = { n: 'legend', t: '¡Colección completa!', d: 'Has superado los retos y conseguido los 24 sobres. ¡Feliz 3er aniversario!', tier: 'legend', type: 'Legendaria', e: '🏆' };
 const CARD = Object.fromEntries(CARDS.map(c => [c.n, c]));
+// Dibujos a mano de cada carta (la 30 aún no tiene: usa el emoji)
+const NO_DRAW = new Set([30]);
+const drawSrc = c => (NO_DRAW.has(c.n) ? null : `dibujos/${c.n === 'legend' ? 'legend' : pad(c.n)}.png`);
+const artHTML = (c, cls = 'c-draw') => { const src = drawSrc(c); return src ? `<img class="${cls}" src="${src}" alt="" draggable="false">` : `<span class="c-emoji">${c.e}</span>`; };
 
 /* Solo los retos 01–28 dan sobre de Stitch. Las especiales y la inversa, no. */
 const daSobre = n => typeof n === 'number' && n <= 28;
@@ -119,7 +123,7 @@ function cardHTML(c, opts = {}) {
   return `<div class="card-wrap"><div class="card t-${c.tier}${holo}">
     <div class="c-head"><span class="c-title">${esc(c.t)}</span><span class="c-num">${num}</span></div>
     <div class="c-dia">${c.tier === 'legend' ? '<span class="c-leg">LEGENDARIA</span>' : '<span></span>'}<span>${'◆'.repeat(T.dia)}</span></div>
-    <div class="c-img">${done && typeof c.n === 'number' && st(c.n).photo ? `<img class="c-photo" src="${st(c.n).photo}" alt="">` : `<span class="c-emoji">${c.e}</span>`}</div>
+    <div class="c-img">${done && typeof c.n === 'number' && st(c.n).photo ? `<img class="c-photo" src="${st(c.n).photo}" alt="">` : artHTML(c)}</div>
     <div class="c-desc">${esc(c.d)}</div>
     <div class="c-foot">${foot}</div>
     ${bar}
@@ -971,7 +975,7 @@ function renderDiary() {
     html += `<li class="d-day"><div class="d-date">${longDate(g.date)}</div>`;
     for (const { c, x } of g.items) {
       html += `<button class="d-item t-${c.tier}" data-n="${c.n}">
-        <span class="d-emoji">${c.e}</span>
+        <span class="d-emoji">${artHTML(c, 'd-draw')}</span>
         <span class="d-body"><b>${pad(c.n)} · ${esc(c.t)}</b>
           ${x.note ? `<span class="d-note">“${esc(x.note)}”</span>` : ''}
           ${x.fails ? `<small>al ${x.fails + 1}º intento${x.double ? ' · carta doble' : ''}</small>` : (x.double ? '<small>carta doble</small>' : '')}
@@ -1147,6 +1151,7 @@ async function albumImage() {
     g.fillStyle = col.tx; g.textAlign = 'left'; g.font = '34px "Bebas Neue", sans-serif';
     g.fillText(c.n === 'legend' ? 'FINAL' : pad(c.n), x + 16, y + 42); g.textAlign = 'center';
     const ph = typeof c.n === 'number' && st(c.n).photo ? await loadImg(st(c.n).photo) : null;
+    const dr = !ph && drawSrc(c) ? await loadImg(drawSrc(c)) : null;
     const ix = x + 16, iy = y + 54, iw = tw - 32, ih = 140;
     if (ph) {
       g.save(); rrect(g, ix, iy, iw, ih, 10); g.clip();
@@ -1155,7 +1160,8 @@ async function albumImage() {
       g.restore();
     } else {
       g.fillStyle = 'rgba(255,255,255,.5)'; rrect(g, ix, iy, iw, ih, 10); g.fill();
-      g.font = '78px sans-serif'; g.fillText(c.e, x + tw / 2, iy + ih / 2 + 27);
+      if (dr) { const k = Math.min((iw - 16) / dr.width, (ih - 16) / dr.height); g.drawImage(dr, x + tw / 2 - dr.width * k / 2, iy + ih / 2 - dr.height * k / 2, dr.width * k, dr.height * k); }
+      else { g.font = '78px sans-serif'; g.fillText(c.e, x + tw / 2, iy + ih / 2 + 27); }
     }
     g.fillStyle = col.tx; g.font = '22px "Lilita One", sans-serif';
     const words = c.t.split(' '); let line = '', ly = y + 222;
@@ -1195,10 +1201,10 @@ function wrappedSlides() {
   s.push({ cls: 'w-a', html: '<small>Temporada 3</small><h2>Vuestro resumen</h2><p>Toca para seguir</p>' });
   if (first) s.push({ cls: 'w-b', html: `<small>Habéis tardado</small><div class="w-big">${days(end)}</div><h2>${days(end) === 1 ? 'día' : 'días'}</h2><p>del ${fmt(first.x.date)} al ${fmt(end)}</p>` });
   s.push({ cls: 'w-c', html: `<small>Cromos pegados</small><div class="w-big">${done.length}</div><h2>de ${TOTAL}</h2><p>${fails ? `y ${fails} ${fails === 1 ? 'fallo' : 'fallos'} por el camino` : '¡sin fallar ni uno!'}</p>` });
-  if (first) s.push({ cls: 'w-d', html: `<small>El primer cromo</small><div class="w-emo">${first.c.e}</div><h2>${esc(first.c.t)}</h2><p>${fmt(first.x.date)}</p>` });
-  if (hardest && hardest.x.fails) s.push({ cls: 'w-e', html: `<small>El que más os costó</small><div class="w-emo">${hardest.c.e}</div><h2>${esc(hardest.c.t)}</h2><p>${hardest.x.fails + 1} intentos</p>` });
+  if (first) s.push({ cls: 'w-d', html: `<small>El primer cromo</small><div class="w-emo">${artHTML(first.c, 'w-draw')}</div><h2>${esc(first.c.t)}</h2><p>${fmt(first.x.date)}</p>` });
+  if (hardest && hardest.x.fails) s.push({ cls: 'w-e', html: `<small>El que más os costó</small><div class="w-emo">${artHTML(hardest.c, 'w-draw')}</div><h2>${esc(hardest.c.t)}</h2><p>${hardest.x.fails + 1} intentos</p>` });
   if (best) s.push({ cls: 'w-f', html: `<small>El recuerdo más largo</small><p class="w-note">“${esc(best.x.note)}”</p><p>${esc(best.c.t)} · ${fmt(best.x.date)}</p>` });
-  if (last && last !== first) s.push({ cls: 'w-d', html: `<small>El último cromo</small><div class="w-emo">${last.c.e}</div><h2>${esc(last.c.t)}</h2><p>${fmt(last.x.date)}</p>` });
+  if (last && last !== first) s.push({ cls: 'w-d', html: `<small>El último cromo</small><div class="w-emo">${artHTML(last.c, 'w-draw')}</div><h2>${esc(last.c.t)}</h2><p>${fmt(last.x.date)}</p>` });
   s.push({ cls: 'w-a', html: '<div class="rv-circle w-circle"><span>V + A</span></div><h2>¡Feliz 3er aniversario!</h2><p>A por la Temporada 4 💜</p>', end: true });
   return s;
 }
