@@ -1173,20 +1173,37 @@ async function albumImage() {
   g.fillText('16/12/23 · ' + fmt(today()), W / 2, H - 36);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
+// Guardar en la galería: el iPhone solo deja compartir justo tras un toque, así que primero
+// se crea la imagen y se enseña; el botón "Guardar en la galería" ya la tiene lista.
 $('#btnImage').addEventListener('click', async () => {
   const b = $('#btnImage'); b.disabled = true; b.textContent = 'Creando imagen…';
   try {
     await document.fonts.ready;
     const blob = await albumImage();
-    const file = new File([blob], 'album-temporada-3.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Álbum V + A · Temporada 3' }).catch(() => {});
-    } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
+    showSaveImage(new File([blob], 'album-temporada-3.png', { type: 'image/png' }));
   } finally { b.disabled = false; b.textContent = 'Guardar álbum como imagen'; }
 });
+function showSaveImage(file) {
+  const url = URL.createObjectURL(file);
+  const ov = document.createElement('div'); ov.className = 'save-ov';
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  ov.innerHTML = `<button class="save-x" aria-label="Cerrar">✕</button>
+    <img src="${url}" alt="Álbum">
+    <button class="act act-win save-go"><span class="act-ico">⬇</span><span class="act-txt"><b>Guardar en la galería</b></span></button>
+    <p class="save-tip">${ios ? 'Si no aparece, mantén pulsada la imagen y elige «Guardar en Fotos».' : 'Si no aparece, mantén pulsada la imagen y elige «Descargar imagen».'}</p>`;
+  const close = () => { ov.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+  ov.querySelector('.save-x').onclick = close;
+  ov.querySelector('.save-go').onclick = () => {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      // En el menú que sale: «Guardar imagen» (iPhone) o «Guardar en Galería/Fotos» (Android)
+      navigator.share({ files: [file] }).then(() => { toast('¡Guardada!'); close(); }).catch(() => {});
+    } else {
+      const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      toast('Imagen descargada');
+    }
+  };
+  document.body.appendChild(ov);
+}
 
 /* ---------------- Resumen de la temporada ---------------- */
 function wrappedSlides() {

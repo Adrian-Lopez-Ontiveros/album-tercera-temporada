@@ -745,3 +745,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .d-draw.light { background: #1f2937; border-radius: 6px; padding: 2px; }
 .w-draw.light { filter: none; }
 .w-f .w-draw.light { filter: invert(1); }
+
+/* v19: pantalla para guardar la imagen en la galería */
+.save-ov { position: fixed; inset: 0; z-index: 200; background: rgba(8,14,40,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: max(56px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+.save-ov img { max-width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.5); -webkit-touch-callout: default; user-select: auto; }
+.save-ov .save-go { width: min(100%, 360px); }
+.save-tip { margin: 0; color: rgba(255,255,255,.7); font: 600 13px Nunito, sans-serif; text-align: center; max-width: 320px; }
+.save-x { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; color: #1e3a8a; font-size: 18px; font-weight: 900; }
+.save-ov .save-go { flex: 0 0 auto; height: auto; min-height: 0; padding: 14px 18px; }
