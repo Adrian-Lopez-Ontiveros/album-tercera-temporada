@@ -1,4 +1,4 @@
-const CACHE = 'album-va-v17';
+const CACHE = 'album-va-v18';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

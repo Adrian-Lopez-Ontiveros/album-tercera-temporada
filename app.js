@@ -56,9 +56,10 @@ const CARDS = [
 const LEGEND = { n: 'legend', t: '¡Colección completa!', d: 'Has superado los retos y conseguido los 24 sobres. ¡Feliz 3er aniversario!', tier: 'legend', type: 'Legendaria', e: '🏆' };
 const CARD = Object.fromEntries(CARDS.map(c => [c.n, c]));
 // Dibujos a mano de cada carta (la 30 aún no tiene: usa el emoji)
-const NO_DRAW = new Set([30]);
+const NO_DRAW = new Set();
+const LIGHT_DRAW = new Set([30]); // dibujo en blanco sobre carta oscura
 const drawSrc = c => (NO_DRAW.has(c.n) ? null : `dibujos/${c.n === 'legend' ? 'legend' : pad(c.n)}.png`);
-const artHTML = (c, cls = 'c-draw') => { const src = drawSrc(c); return src ? `<img class="${cls}" src="${src}" alt="" draggable="false">` : `<span class="c-emoji">${c.e}</span>`; };
+const artHTML = (c, cls = 'c-draw') => { const src = drawSrc(c); return src ? `<img class="${cls}${LIGHT_DRAW.has(c.n) ? ' light' : ''}" src="${src}" alt="" draggable="false">` : `<span class="c-emoji">${c.e}</span>`; };
 
 /* Solo los retos 01–28 dan sobre de Stitch. Las especiales y la inversa, no. */
 const daSobre = n => typeof n === 'number' && n <= 28;
