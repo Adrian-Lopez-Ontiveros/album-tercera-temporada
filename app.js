@@ -671,8 +671,22 @@ function markFail(n) {
   refreshCollection();
 }
 
-function undo(n) {
-  if (!confirm('¿Despegar este cromo? Se borrarán la fecha y el recuerdo.')) return;
+// Confirmación propia (sin el aviso del navegador)
+function askConfirm(title, text, ok) {
+  return new Promise(res => {
+    const ov = document.createElement('div'); ov.className = 'ask-ov';
+    ov.innerHTML = `<div class="ask-box"><h3>${title}</h3><p>${text}</p>
+      <div class="ask-btns"><button class="ask-no">Cancelar</button><button class="ask-yes">${ok}</button></div></div>`;
+    const done = v => { ov.classList.add('out'); setTimeout(() => ov.remove(), 180); res(v); };
+    ov.querySelector('.ask-no').onclick = () => done(false);
+    ov.querySelector('.ask-yes').onclick = () => done(true);
+    ov.addEventListener('click', e => { if (e.target === ov) done(false); });
+    document.body.appendChild(ov);
+  });
+}
+
+async function undo(n) {
+  if (!await askConfirm('¿Despegar este cromo?', 'Se borrarán la fecha, el recuerdo y la foto.', 'Despegar')) return;
   const x = st(n);
   S.cards[n] = { status: x.fails ? 'failed' : 'none', fails: x.fails || 0 };
   if (!legendUnlocked()) S.legendAt = null;
@@ -1010,13 +1024,13 @@ $('#fileImport').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await file.text());
     if (!data || typeof data.cards !== 'object') throw new Error('formato');
-    if (!confirm('¿Sustituir el álbum actual por esta copia?')) return;
+    if (!await askConfirm('¿Restaurar la copia?', 'Se sustituirá el álbum actual por esta copia.', 'Restaurar')) { e.target.value = ''; return; }
     S = data; save(); renderPages(); refreshCollection(); toast('Copia restaurada');
   } catch (_) { toast('Ese archivo no es una copia del álbum'); }
   e.target.value = '';
 });
-$('#btnReset').addEventListener('click', () => {
-  if (!confirm('¿Vaciar el álbum entero? Se perderán todos los cromos pegados.')) return;
+$('#btnReset').addEventListener('click', async () => {
+  if (!await askConfirm('¿Vaciar el álbum?', 'Se perderán todos los cromos pegados.', 'Vaciar')) return;
   S = { v: 1, cards: {}, legendAt: null }; save(); renderPages(); refreshCollection(); toast('Álbum vaciado');
 });
 
@@ -1189,8 +1203,7 @@ function showSaveImage(file) {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   ov.innerHTML = `<button class="save-x" aria-label="Cerrar">✕</button>
     <img src="${url}" alt="Álbum">
-    <button class="act act-win save-go"><span class="act-ico">⬇</span><span class="act-txt"><b>Guardar en la galería</b></span></button>
-    <p class="save-tip">${ios ? 'Si no aparece, mantén pulsada la imagen y elige «Guardar en Fotos».' : 'Si no aparece, mantén pulsada la imagen y elige «Descargar imagen».'}</p>`;
+    <button class="act act-win save-go"><span class="act-ico">⬇</span><span class="act-txt"><b>Guardar álbum</b></span></button>`;
   const close = () => { ov.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   ov.querySelector('.save-x').onclick = close;
   ov.querySelector('.save-go').onclick = () => {

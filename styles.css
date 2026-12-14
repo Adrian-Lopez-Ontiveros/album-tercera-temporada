@@ -753,3 +753,16 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .save-tip { margin: 0; color: rgba(255,255,255,.7); font: 600 13px Nunito, sans-serif; text-align: center; max-width: 320px; }
 .save-x { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; color: #1e3a8a; font-size: 18px; font-weight: 900; }
 .save-ov .save-go { flex: 0 0 auto; height: auto; min-height: 0; padding: 14px 18px; }
+
+/* v20: confirmación propia */
+.ask-ov { position: fixed; inset: 0; z-index: 300; background: rgba(8,14,40,.75); display: flex; align-items: center; justify-content: center; padding: 24px; animation: askIn .18s ease-out; }
+.ask-ov.out { opacity: 0; transition: opacity .18s; }
+.ask-box { width: min(100%, 320px); background: #fffaf0; border: 4px solid #1e3a8a; box-shadow: 6px 6px 0 #0f1d4d; padding: 20px 18px 16px; text-align: center; animation: askPop .22s cubic-bezier(.2,1.4,.4,1); }
+.ask-box h3 { margin: 0 0 6px; font: 26px "Lilita One", sans-serif; color: #1e3a8a; }
+.ask-box p { margin: 0 0 16px; font: 600 14px Nunito, sans-serif; color: #475569; }
+.ask-btns { display: flex; gap: 10px; }
+.ask-btns button { flex: 1; padding: 12px 8px; border: 3px solid #1e3a8a; font: 18px "Lilita One", sans-serif; cursor: pointer; }
+.ask-no { background: #fff; color: #1e3a8a; }
+.ask-yes { background: #e11d48; border-color: #9f1239 !important; color: #fff; box-shadow: 3px 3px 0 #9f1239; }
+@keyframes askIn { from { opacity: 0 } }
+@keyframes askPop { from { transform: scale(.85); opacity: 0 } }
