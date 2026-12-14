@@ -766,3 +766,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .ask-yes { background: #e11d48; border-color: #9f1239 !important; color: #fff; box-shadow: 3px 3px 0 #9f1239; }
 @keyframes askIn { from { opacity: 0 } }
 @keyframes askPop { from { transform: scale(.85); opacity: 0 } }
+
+/* v21: cartas falladas en rojo apagado */
+.slot.empty.failed, .t-castigo .slot.empty.failed { background: #ecd0d0; border-color: #b45454; color: #7f1d1d; }
+.slot.empty.failed .sl-num { color: #b45454; }
+.slot.empty.failed .sl-title { color: #7f1d1d; }
+.m-card.gray.failed .card { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(1.6) brightness(.9) contrast(.95); }
+.m-card.gray.failed::after { content: 'FALLADA · VUELVE AL MAZO'; color: #f2a5a5; }
+.ghost-card.failed { background: #ecd0d0 !important; border-color: #b45454 !important; color: #7f1d1d !important; }
+.ghost-card.failed b { color: #b45454 !important; }

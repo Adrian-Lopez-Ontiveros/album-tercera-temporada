@@ -209,7 +209,7 @@ function pageHTML(key) {
   if (x.status === 'done') {
     inner = `<div class="slot filled" data-open="${c.n}" data-slot="${c.n}">${cardHTML(c, { done: true })}</div>`;
   } else {
-    inner = `<div class="slot empty" data-open="${c.n}" data-slot="${c.n}">
+    inner = `<div class="slot empty${x.fails ? ' failed' : ''}" data-open="${c.n}" data-slot="${c.n}">
       <div class="sl-num">${pad(c.n)}</div>
       <div class="sl-title">${esc(c.t)}</div>
       <div class="sl-sub">Toca para ver el reto</div>
@@ -543,7 +543,7 @@ function openCard(n) {
   const c = CARD[n];
   const x = st(n);
   const done = x.status === 'done';
-  openModal(`<div class="m-card ${done ? '' : 'gray'}">${cardHTML(c, { done })}</div>
+  openModal(`<div class="m-card ${done ? '' : (st(c.n).fails ? 'gray failed' : 'gray')}">${cardHTML(c, { done })}</div>
     <div class="m-info">${statusHTML(n)}${actionsHTML(n)}</div>`);
   bindActions(mbox, n);
   if (done) holoCard(mbox.querySelector('.m-card'));
@@ -937,7 +937,7 @@ function refreshCollection() {
   const items = CARDS.map(c => {
     const x = st(c.n);
     if (x.status === 'done') return `<button class="ci" data-n="${c.n}">${cardHTML(c, { done: true })}</button>`;
-    return `<button class="ci" data-n="${c.n}"><div class="ghost-card t-${c.tier}">
+    return `<button class="ci" data-n="${c.n}"><div class="ghost-card t-${c.tier}${x.fails ? ' failed' : ''}">
       <b>${pad(c.n)}</b><span>${esc(c.t)}</span>${x.fails ? `<i class="fdot">✕${x.fails}</i>` : ''}</div></button>`;
   });
   items.push(legendUnlocked()
